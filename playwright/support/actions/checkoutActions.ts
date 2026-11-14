@@ -29,6 +29,11 @@ export function createCheckoutActions(page: Page) {
       await expect(page.getByTestId('summary-total-price')).toHaveText(price)
     },
 
+    async expectOrderConfirmation(heading: string) {
+      await expect(page).toHaveURL(/\/success/)
+      await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible()
+    },
+
     async fillCustomerData(data: {
       name: string
       lastname: string
