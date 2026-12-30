@@ -1,24 +1,5 @@
-import { Page } from '@playwright/test'
 import { test, expect } from '../support/fixtures'
 import { deleteOrderByEmail } from '../support/database/orderRepository'
-import { mockCreditAnalysis } from '../support/routes/creditAnalysis'
-import type { createCheckoutActions } from '../support/actions/checkoutActions'
-import type { createConfiguratorActions } from '../support/actions/configuratorActions'
-
-type CheckoutCustomer = {
-  name: string
-  lastname: string
-  email: string
-  phone: string
-  document: string
-  store: string
-  totalPrice: string
-}
-
-type CheckoutApp = {
-  configurator: ReturnType<typeof createConfiguratorActions>
-  checkout: ReturnType<typeof createCheckoutActions>
-}
 
 test.describe('Checkout', () => {
 
@@ -142,16 +123,9 @@ test.describe('Checkout', () => {
 
   test.describe('Pagamento e Confirmação', () => {
 
-    async function arrangeCheckoutFromHome(page: Page, app: CheckoutApp, customer: CheckoutCustomer) {
-      await deleteOrderByEmail(customer.email)
-      await page.goto('/')
-      await page.getByRole('link', { name: /Configure Agora/i }).click()
-      await app.configurator.expectPrice(customer.totalPrice)
-      await app.configurator.finishConfigurator()
-      await app.checkout.expectLoaded()
-      await app.checkout.fillCustomerData(customer)
-      await app.checkout.selectStore(customer.store)
-    }
+    test.beforeEach(async ({ page, app }) => {
+      await app.hero.open()
+    })
 
     test('deve criar um pedido com sucesso para pagamento à vista', async ({ page, app }) => {
 
@@ -166,8 +140,15 @@ test.describe('Checkout', () => {
         totalPrice: 'R$ 40.000,00'
       }
 
+      await deleteOrderByEmail(customer.email)
+
       // Arrange
-      await arrangeCheckoutFromHome(page, app, customer)
+      await app.configurator.expectPrice(customer.totalPrice)
+      await app.configurator.finishConfigurator()
+      await app.checkout.expectLoaded()
+
+      await app.checkout.fillCustomerData(customer)
+      await app.checkout.selectStore(customer.store)
 
       // Act
       await app.checkout.selectPaymentMethod(customer.paymentMethod)
@@ -176,7 +157,7 @@ test.describe('Checkout', () => {
       await app.checkout.submit()
 
       // Assert
-      await app.checkout.expectOrderConfirmation('Pedido Aprovado!')
+      await app.checkout.expectResult('Pedido Aprovado!')
     })
 
     test('deve aprovar automaticamente o credito quando o score do cpf for maior que 700 no financiamento', async ({ page, app }) => {
@@ -191,9 +172,17 @@ test.describe('Checkout', () => {
         totalPrice: 'R$ 40.000,00'
       }
 
+      await deleteOrderByEmail(customer.email)
+
+      await app.mock.creditAnalysis(710)
+
       // Arrange
-      await mockCreditAnalysis(page, 710)
-      await arrangeCheckoutFromHome(page, app, customer)
+      await app.configurator.expectPrice(customer.totalPrice)
+      await app.configurator.finishConfigurator()
+      await app.checkout.expectLoaded()
+
+      await app.checkout.fillCustomerData(customer)
+      await app.checkout.selectStore(customer.store)
 
       // Act
       await app.checkout.selectPaymentMethod(customer.paymentMethod)
@@ -202,7 +191,7 @@ test.describe('Checkout', () => {
       await app.checkout.submit()
 
       // Assert
-      await app.checkout.expectOrderConfirmation('Pedido Aprovado!')
+      await app.checkout.expectResult('Pedido Aprovado!')
     })
 
     test('deve encaminhar para análise de crédito quando o score do CPF for entre 501 e 700 no financiamento', async ({ page, app }) => {
@@ -218,9 +207,17 @@ test.describe('Checkout', () => {
         totalPrice: 'R$ 40.000,00'
       }
 
+      await deleteOrderByEmail(customer.email)
+
+      await app.mock.creditAnalysis(600)
+
       // Arrange
-      await mockCreditAnalysis(page, 600)
-      await arrangeCheckoutFromHome(page, app, customer)
+      await app.configurator.expectPrice(customer.totalPrice)
+      await app.configurator.finishConfigurator()
+      await app.checkout.expectLoaded()
+
+      await app.checkout.fillCustomerData(customer)
+      await app.checkout.selectStore(customer.store)
 
       // Act
       await app.checkout.selectPaymentMethod(customer.paymentMethod)
@@ -228,7 +225,7 @@ test.describe('Checkout', () => {
       await app.checkout.submit()
 
       // Assert
-      await app.checkout.expectOrderConfirmation('Pedido em Análise!')
+      await app.checkout.expectResult('Pedido em Análise!')
     })
 
     test('deve reprovar o crédito quando o score do CPF for menor ou igual a 500 no financiamento sem entrada', async ({ page, app }) => {
@@ -244,9 +241,17 @@ test.describe('Checkout', () => {
         totalPrice: 'R$ 40.000,00'
       }
 
+      await deleteOrderByEmail(customer.email)
+
+      await app.mock.creditAnalysis(500)
+
       // Arrange
-      await mockCreditAnalysis(page, 500)
-      await arrangeCheckoutFromHome(page, app, customer)
+      await app.configurator.expectPrice(customer.totalPrice)
+      await app.configurator.finishConfigurator()
+      await app.checkout.expectLoaded()
+
+      await app.checkout.fillCustomerData(customer)
+      await app.checkout.selectStore(customer.store)
 
       // Act
       await app.checkout.selectPaymentMethod(customer.paymentMethod)
@@ -254,7 +259,7 @@ test.describe('Checkout', () => {
       await app.checkout.submit()
 
       // Assert
-      await app.checkout.expectOrderConfirmation('Crédito Reprovado')
+      await app.checkout.expectResult('Pedido Reprovado!')
     })
 
     test('deve reprovar o crédito quando o score do CPF for menor ou igual a 500 no financiamento com entrada menor que 50%', async ({ page, app }) => {
@@ -271,9 +276,17 @@ test.describe('Checkout', () => {
         downPayment: '10000'
       }
 
+      await deleteOrderByEmail(customer.email)
+
+      await app.mock.creditAnalysis(500)
+
       // Arrange
-      await mockCreditAnalysis(page, 500)
-      await arrangeCheckoutFromHome(page, app, customer)
+      await app.configurator.expectPrice(customer.totalPrice)
+      await app.configurator.finishConfigurator()
+      await app.checkout.expectLoaded()
+
+      await app.checkout.fillCustomerData(customer)
+      await app.checkout.selectStore(customer.store)
 
       // Act
       await app.checkout.selectPaymentMethod(customer.paymentMethod)
@@ -282,7 +295,7 @@ test.describe('Checkout', () => {
       await app.checkout.submit()
 
       // Assert
-      await app.checkout.expectOrderConfirmation('Crédito Reprovado')
+      await app.checkout.expectResult('Pedido Reprovado!')
     })
 
     test('deve aprovar o crédito quando o score do CPF for menor ou igual a 500 no financiamento com entrada igual a 50%', async ({ page, app }) => {
@@ -299,9 +312,17 @@ test.describe('Checkout', () => {
         downPayment: '20000'
       }
 
+      await deleteOrderByEmail(customer.email)
+
+      await app.mock.creditAnalysis(450)
+
       // Arrange
-      await mockCreditAnalysis(page, 450)
-      await arrangeCheckoutFromHome(page, app, customer)
+      await app.configurator.expectPrice(customer.totalPrice)
+      await app.configurator.finishConfigurator()
+      await app.checkout.expectLoaded()
+
+      await app.checkout.fillCustomerData(customer)
+      await app.checkout.selectStore(customer.store)
 
       // Act
       await app.checkout.selectPaymentMethod(customer.paymentMethod)
@@ -310,10 +331,10 @@ test.describe('Checkout', () => {
       await app.checkout.submit()
 
       // Assert
-      await app.checkout.expectOrderConfirmation('Pedido Aprovado!')
+      await app.checkout.expectResult('Pedido Aprovado!')
     })
 
-    test('deve aprovar o crédito quando o score do CPF for menor ou igual a 500 no financiamento com entrada maior que 50%', async ({ page, app }) => {
+    test('deve aprovar o crédito quando o score do CPF for menor ou igual a 500 no financiamento com entrada maiorque 50%', async ({ page, app }) => {
 
       const customer = {
         name: 'John',
@@ -327,9 +348,17 @@ test.describe('Checkout', () => {
         downPayment: '30000'
       }
 
+      await deleteOrderByEmail(customer.email)
+
+      await app.mock.creditAnalysis(300)
+
       // Arrange
-      await mockCreditAnalysis(page, 300)
-      await arrangeCheckoutFromHome(page, app, customer)
+      await app.configurator.expectPrice(customer.totalPrice)
+      await app.configurator.finishConfigurator()
+      await app.checkout.expectLoaded()
+
+      await app.checkout.fillCustomerData(customer)
+      await app.checkout.selectStore(customer.store)
 
       // Act
       await app.checkout.selectPaymentMethod(customer.paymentMethod)
@@ -338,9 +367,10 @@ test.describe('Checkout', () => {
       await app.checkout.submit()
 
       // Assert
-      await app.checkout.expectOrderConfirmation('Pedido Aprovado!')
+      await app.checkout.expectResult('Pedido Aprovado!')
     })
 
   })
 
-});
+})
+
